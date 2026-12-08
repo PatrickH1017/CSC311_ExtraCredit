@@ -116,6 +116,50 @@ public final class AuthService {
         tokens.deleteSessionsOf(userId);
     }
 
+    /**
+     * Changes the password of a logged-in person who knows the current one. Every session is ended, including
+     * the one that asked, so the new session token that comes back replaces it.
+     */
+    public String changePassword(long userId, String currentPassword, String newPassword) {
+        requirePassword(userId, currentPassword);
+        String problem = Validators.password(newPassword);
+        if (problem != null) {
+            throw new AuthException(problem);
+        }
+        users.updatePassword(userId, PasswordHasher.hash(newPassword));
+        tokens.deleteSessionsOf(userId);
+        return tokens.createSession(userId, clock.getAsLong() + SESSION_MILLIS);
+    }
+
+    /** Changes the email address of a logged-in person who knows their password. */
+    public User changeEmail(long userId, String password, String newEmail) {
+        requirePassword(userId, password);
+        String problem = Validators.email(newEmail);
+        if (problem != null) {
+            throw new AuthException(problem);
+        }
+        try {
+            users.updateEmail(userId, newEmail);
+        } catch (UserRepository.DuplicateException e) {
+            throw new AuthException("That email is already used.");
+        }
+        return users.findById(userId).orElseThrow();
+    }
+
+    /** Deletes the account of a logged-in person who knows their password. */
+    public void deleteAccount(long userId, String password) {
+        requirePassword(userId, password);
+        users.delete(userId);
+    }
+
+    /** Changes to an account ask for the password again, so a borrowed, logged-in browser cannot do them. */
+    private void requirePassword(long userId, String password) {
+        User user = users.findById(userId).orElseThrow(() -> new AuthException("Not logged in."));
+        if (password == null || !PasswordHasher.matches(password, user.passwordHash())) {
+            throw new AuthException("That password is wrong.");
+        }
+    }
+
     private static String firstNonNull(String... messages) {
         for (String message : messages) {
             if (message != null) {

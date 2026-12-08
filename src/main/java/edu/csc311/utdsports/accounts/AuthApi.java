@@ -118,7 +118,7 @@ public final class AuthApi {
         return view;
     }
 
-    private void startSession(HttpExchange exchange, String token) {
+    void startSession(HttpExchange exchange, String token) {
         exchange.getResponseHeaders().add("Set-Cookie", COOKIE + "=" + token
                 + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" + AuthService.SESSION_MILLIS / 1000);
     }
@@ -136,7 +136,7 @@ public final class AuthApi {
         return null;
     }
 
-    private static JsonNode body(HttpExchange exchange) throws IOException {
+    static JsonNode body(HttpExchange exchange) throws IOException {
         byte[] bytes = exchange.getRequestBody().readNBytes(MAX_BODY + 1);
         if (bytes.length > MAX_BODY) {
             throw new BadRequest();
@@ -152,7 +152,7 @@ public final class AuthApi {
         }
     }
 
-    private static String text(JsonNode body, String field) {
+    static String text(JsonNode body, String field) {
         JsonNode value = body.get(field);
         return value != null && value.isTextual() ? value.asText() : null;
     }
@@ -177,7 +177,7 @@ public final class AuthApi {
         void run() throws IOException;
     }
 
-    private static final class BadRequest extends RuntimeException {
+    static final class BadRequest extends RuntimeException {
     }
 
     private static final class MethodNotAllowed extends RuntimeException {

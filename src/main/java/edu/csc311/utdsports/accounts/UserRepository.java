@@ -78,6 +78,37 @@ public final class UserRepository {
         }
     }
 
+    /**
+     * Changes the email address.
+     *
+     * @throws DuplicateException if another account already uses it
+     */
+    public void updateEmail(long userId, String email) {
+        try (Connection c = db.connect();
+             PreparedStatement ps = c.prepareStatement("UPDATE app_user SET email = ?, email_key = ? WHERE id = ?")) {
+            ps.setString(1, email.strip());
+            ps.setString(2, key(email));
+            ps.setLong(3, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            if (DUPLICATE.equals(e.getSQLState())) {
+                throw new DuplicateException();
+            }
+            throw new Database.DbException("Cannot change the email", e);
+        }
+    }
+
+    /** Deletes the account. Its sessions, reset tokens and favorite teams go with it. */
+    public void delete(long userId) {
+        try (Connection c = db.connect();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM app_user WHERE id = ?")) {
+            ps.setLong(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new Database.DbException("Cannot delete the account", e);
+        }
+    }
+
     private Optional<User> find(String where, Object value) {
         try (Connection c = db.connect();
              PreparedStatement ps = c.prepareStatement("SELECT " + COLUMNS + " FROM app_user WHERE " + where)) {
