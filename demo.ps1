@@ -19,6 +19,11 @@ $ProgressPreference = 'SilentlyContinue'
 
 $GameDelayMs = 1200   # pause between plays: 1200 gives a game of about 3.5 minutes
 $Broker = 'kafka-2'   # the broker that keys 4 and 5 stop and start
+$DbImage = 'postgres:17'   # the accounts database (see docker-compose.cluster.yml)
+$DemoUser = 'demo'         # an account the dashboard creates for the demo, so nobody has to sign up live
+$DemoEmail = 'demo@example.com'
+$DemoPassword = 'demo1234'
+$LockoutMinutes = 2        # 5 wrong passwords lock an account; 2 minutes here (15 by default) so a slip cannot stall the demo
 
 $root = $PSScriptRoot
 $jar = Join-Path $root 'target\utdsports.jar'
@@ -161,6 +166,15 @@ function Stop-Demo {
 # ---------------------------------------------------------------- the menu pane
 
 function Start-Everything {
+    # The login database image is downloaded once. Do that now, with a clear message, rather than as a
+    # silent pause inside "docker compose up". Without internet it only works if the image is already here.
+    & $docker image inspect $DbImage 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Downloading $DbImage for the login database (first run only)..." -ForegroundColor Cyan
+        & $docker pull $DbImage
+        if ($LASTEXITCODE -ne 0) { throw "Could not download $DbImage. Connect to the internet once, then try again." }
+    }
+
     Write-Host 'Starting three fresh Kafka brokers...' -ForegroundColor Cyan
     & $docker compose -f $single down 2>&1 | Out-Null
     & $docker compose -f $cluster down 2>&1 | Out-Null
@@ -177,8 +191,18 @@ function Start-Everything {
         if ((Get-Date) -gt $deadline) { throw "Only $joined of 3 brokers joined." }
     } until ($joined -eq 3)
 
+    # The dashboard cannot start without its accounts database, so wait until PostgreSQL says it is ready.
+    Write-Host 'Waiting for the login database...'
+    $deadline = (Get-Date).AddSeconds(90)
+    do {
+        Start-Sleep -Seconds 1
+        $health = & $docker inspect -f '{{.State.Health.Status}}' accounts-db 2>$null
+        if ((Get-Date) -gt $deadline) { throw "The login database (accounts-db) did not become ready. Last status: $health" }
+    } until ($health -eq 'healthy')
+
     Write-Host 'Starting the dashboard...'
-    $line = "-Dutdsports.demo=dashboard `"-Dweb.dir=$web`" -cp `"$jar`" $($classes.dashboard)"
+    $line = "-Dutdsports.demo=dashboard `"-Dweb.dir=$web`" -Daccounts.seed.username=$DemoUser -Daccounts.lockout.minutes=$LockoutMinutes " +
+        "-Daccounts.seed.email=$DemoEmail -Daccounts.seed.password=$DemoPassword -cp `"$jar`" $($classes.dashboard)"
     Start-Process java -ArgumentList $line -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $signals 'dashboard.log') `
         -RedirectStandardError (Join-Path $signals 'dashboard.err')
@@ -205,6 +229,7 @@ function Show-Menu($result) {
     Write-Host '  3  Restart the stats program    6  Add a second stats program'
     Write-Host '  0  Shut everything down'
     Write-Host 'Below: stats | second stats, then alerts, then producer' -ForegroundColor DarkGray
+    Write-Host "Dashboard login: $DemoUser / $DemoPassword" -ForegroundColor DarkGray
     Write-Host ''
     if (-not $result) { Write-Host 'Ready.' -ForegroundColor Green; return }
     if ($result.Command) { Write-Host "> $($result.Command)" -ForegroundColor Yellow }

@@ -351,3 +351,35 @@ td {
     padding: 16px;
   }
 }
+.group { margin-bottom: 10px; }
+.group-title { display: flex; justify-content: space-between; align-items: center; }
+.member { color: var(--muted); font-size: 14px; }
+.empty { color: var(--muted); }
+
+.account { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+button.link { background: none; border: 0; padding: 0; color: var(--good); font: inherit; cursor: pointer; text-decoration: underline; }
+
+.auth { max-width: 380px; margin: 8vh auto 0; }
+.auth form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.auth label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.auth input { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+.auth button.primary { padding: 9px; border: 0; border-radius: 6px; background: var(--good); color: #06130c; font: inherit; font-weight: 600; cursor: pointer; }
+.auth button.primary:disabled { opacity: .6; cursor: wait; }
+.auth .links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
+.auth .error { color: var(--bad); margin: 0; }
+.auth .notice { color: var(--good); margin: 0; }
+
+.card.favorite { border-color: var(--warn); }
+button.star { background: none; border: 0; padding: 0 6px 0 0; margin: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+button.star.on { color: var(--warn); }
+button.star:hover { color: var(--warn); }
+
+.auth.profile { max-width: 460px; margin-top: 4vh; }
+.auth.profile form.panel { margin-top: 12px; }
+.auth.profile header { margin-bottom: 4px; }
+.auth.profile section.panel { margin-top: 12px; }
+li.failed { color: var(--bad); }
+
+.favorites-box ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; }
+.favorites-box li { border: 1px solid #2a3544; border-radius: 999px; padding: 4px 6px 4px 12px; font-weight: 600; }
+.favorites-box li button { margin-left: 6px; }

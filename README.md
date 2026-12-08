@@ -67,6 +67,33 @@ Then open http://localhost:8080.
 
 For one broker instead of three, use `docker compose up -d`.
 
+## Accounts
+
+The dashboard asks people to log in. Accounts live in PostgreSQL, which `docker compose up -d` starts
+next to Kafka (the `accounts-db` service, in both compose files). The data sits in a Docker volume, so it
+survives `docker compose down`.
+
+- **Where it connects.** The defaults match the compose files: `jdbc:postgresql://localhost:5432/utdsports`, user
+  and password `utdsports`. This is a local development password and the port is open on this computer only.
+  Change them with `-Daccounts.db.url`, `-Daccounts.db.user` and `-Daccounts.db.password`.
+- **Sign up, log in, log out.** Passwords are stored as salted PBKDF2 hashes, never as text. A login is an
+  HttpOnly, SameSite=Strict cookie that lasts 7 days. Only a hash of the cookie value is stored.
+- **Forgot username / forgot password.** The server "sends" an email by printing it in the dashboard's console
+  window, because the project has no mail server. A reset link works once and expires after 30 minutes.
+  Open the link from the console, or paste it into the browser. To send real mail, write another `Mailer`
+  in `accounts/Mailer.java` and pass it to `AuthService` in `DashboardServer`.
+- **Favorite teams.** A star next to each team saves it to the account (table `favorite_team`). Games with a
+  followed team are highlighted and listed first.
+- **Profile page.** Change the email or password, or delete the account. Each asks for the password again.
+- **Lockout and history.** Five wrong passwords for one name lock it for 15 minutes (`-Daccounts.lockout.minutes`;
+  the demo uses 2), whether or not the name exists. A password reset unlocks it. The profile page lists the latest
+  sign-in attempts.
+- **Guarded feed.** `/events` answers 401 until the browser is logged in.
+- **Tables.** `db/V1.sql` creates `app_user`, `session_token` and `reset_token`. Add `V2.sql` for later changes
+  and it runs by itself the next time the dashboard starts.
+- **Tests.** The account tests start their own temporary PostgreSQL, so they need neither Docker nor setup.
+- **Reset the accounts.** `docker compose down -v` also deletes the volume (and so every account).
+
 ## Reset between runs
 
 Stop the Java programs, then:
