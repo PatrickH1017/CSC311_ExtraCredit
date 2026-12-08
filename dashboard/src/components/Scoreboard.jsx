@@ -1,29 +1,35 @@
 /** One card per game. The score comes from the stats service, not from the browser. */
-export default function Scoreboard({ games }) {
+export default function Scoreboard({ games, favorites = [], onToggle }) {
   if (games.length === 0) {
     return <p className="empty">Waiting for the first play. Start the producer.</p>
   }
+  // Games with a team you follow come first. sort() keeps the original order among equals.
+  const mine = (game) => game.gameId.split('-').some((team) => favorites.includes(team))
+  const ordered = [...games].sort((a, b) => Number(mine(b)) - Number(mine(a)))
   return (
     <section className="games">
-      {games.map((game) => (
-        <GameCard key={game.gameId} game={game} />
+      {ordered.map((game) => (
+        <GameCard key={game.gameId} game={game} favorites={favorites} onToggle={onToggle} />
       ))}
     </section>
   )
 }
 
-function GameCard({ game }) {
+function GameCard({ game, favorites, onToggle }) {
   const teams = game.gameId.split('-')
   const totals = (team) => game.stats?.teams?.[team] ?? { points: 0, yards: 0, turnovers: 0 }
   // How many plays the scoreboard is behind the live feed. Grows while the stats service is down.
   const behind = game.feedSequence - (game.stats?.lastSequence ?? 0)
 
   return (
-    <article className={behind > 3 ? 'card stale' : 'card'}>
+    <article className={['card', behind > 3 && 'stale', teams.some((t) => favorites.includes(t)) && 'favorite']
+      .filter(Boolean)
+      .join(' ')}>
       {teams.map((team) => (
         <div className="team" key={team}>
           <div>
             <strong>{team}</strong>
+            {onToggle && <Star team={team} on={favorites.includes(team)} onToggle={onToggle} />}
             <small>
               {totals(team).yards} yds · {totals(team).turnovers} turnovers
             </small>
@@ -40,5 +46,20 @@ function GameCard({ game }) {
         )}
       </footer>
     </article>
+  )
+}
+
+/** The star next to a team name: filled when you follow the team. */
+function Star({ team, on, onToggle }) {
+  return (
+    <button
+      className={on ? 'star on' : 'star'}
+      onClick={() => onToggle(team)}
+      aria-pressed={on}
+      aria-label={`${on ? 'Stop following' : 'Follow'} ${team}`}
+      title={on ? 'Stop following' : 'Follow this team'}
+    >
+      {on ? '★' : '☆'}
+    </button>
   )
 }

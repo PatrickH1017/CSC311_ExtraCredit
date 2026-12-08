@@ -30,7 +30,7 @@ class AuthApiTest {
     void start() throws IOException {
         Database db = TestDb.fresh();
         AuthApi api = new AuthApi(new AuthService(new UserRepository(db), new TokenStore(db),
-                (to, subject, body) -> mails.add(body), "http://localhost", System::currentTimeMillis));
+                (to, subject, body) -> mails.add(body), "http://localhost", System::currentTimeMillis, new LoginAttemptRepository(db)));
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/api/auth/", api::handle);
         server.createContext("/guarded", exchange -> {

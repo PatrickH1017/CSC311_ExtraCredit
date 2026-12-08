@@ -23,6 +23,7 @@ $DbImage = 'postgres:17'   # the accounts database (see docker-compose.cluster.y
 $DemoUser = 'demo'         # an account the dashboard creates for the demo, so nobody has to sign up live
 $DemoEmail = 'demo@example.com'
 $DemoPassword = 'demo1234'
+$LockoutMinutes = 2        # 5 wrong passwords lock an account; 2 minutes here (15 by default) so a slip cannot stall the demo
 
 $root = $PSScriptRoot
 $jar = Join-Path $root 'target\utdsports.jar'
@@ -200,7 +201,7 @@ function Start-Everything {
     } until ($health -eq 'healthy')
 
     Write-Host 'Starting the dashboard...'
-    $line = "-Dutdsports.demo=dashboard `"-Dweb.dir=$web`" -Daccounts.seed.username=$DemoUser " +
+    $line = "-Dutdsports.demo=dashboard `"-Dweb.dir=$web`" -Daccounts.seed.username=$DemoUser -Daccounts.lockout.minutes=$LockoutMinutes " +
         "-Daccounts.seed.email=$DemoEmail -Daccounts.seed.password=$DemoPassword -cp `"$jar`" $($classes.dashboard)"
     Start-Process java -ArgumentList $line -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $signals 'dashboard.log') `

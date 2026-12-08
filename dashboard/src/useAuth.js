@@ -22,5 +22,5 @@ export function useAuth() {
     setUser(null)
   }, [])
 
-  return { user, login, register, logout }
+  return { user, setUser, login, register, logout }
 }
