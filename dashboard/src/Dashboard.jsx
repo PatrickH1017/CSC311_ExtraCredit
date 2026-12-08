@@ -14,7 +14,14 @@ export default function Dashboard({ user, onLogout, onUserChange }) {
 
   if (showProfile) {
     return (
-      <Profile user={user} onBack={() => setShowProfile(false)} onUserChange={onUserChange} onDeleted={onLogout} />
+      <Profile
+        user={user}
+        favorites={favorites}
+        onUnfavorite={toggle}
+        onBack={() => setShowProfile(false)}
+        onUserChange={onUserChange}
+        onDeleted={onLogout}
+      />
     )
   }
 

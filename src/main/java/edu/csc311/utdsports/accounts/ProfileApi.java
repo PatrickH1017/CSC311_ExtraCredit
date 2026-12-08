@@ -31,11 +31,16 @@ public final class ProfileApi {
             }
             String path = exchange.getRequestURI().getPath();
             String route = path.startsWith("/api/account/") ? path.substring("/api/account/".length()) : "";
-            if (!"POST".equals(exchange.getRequestMethod())) {
-                AuthApi.send(exchange, 405, Map.of("error", "Use POST."));
-                return;
-            }
+            String method = exchange.getRequestMethod();
             try {
+                if ("history".equals(route) && "GET".equals(method)) {
+                    AuthApi.send(exchange, 200, Map.of("attempts", service.history(user.get())));
+                    return;
+                }
+                if (!"POST".equals(method)) {
+                    AuthApi.send(exchange, 405, Map.of("error", "Use POST."));
+                    return;
+                }
                 switch (route) {
                     case "change-password" -> changePassword(exchange, user.get());
                     case "change-email" -> changeEmail(exchange, user.get());

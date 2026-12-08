@@ -35,7 +35,7 @@ class ProfileTest {
         users = new UserRepository(db);
         favorites = new FavoriteRepository(db);
         auth = new AuthService(users, new TokenStore(db), (to, subject, body) -> mails.add(to + ": " + body),
-                "http://localhost", System::currentTimeMillis);
+                "http://localhost", System::currentTimeMillis, new LoginAttemptRepository(db));
         AuthApi api = new AuthApi(auth);
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/api/auth/", api::handle);

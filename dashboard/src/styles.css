@@ -78,3 +78,9 @@ button.star:hover { color: var(--warn); }
 .auth.profile { max-width: 460px; margin-top: 4vh; }
 .auth.profile form.panel { margin-top: 12px; }
 .auth.profile header { margin-bottom: 4px; }
+.auth.profile section.panel { margin-top: 12px; }
+li.failed { color: var(--bad); }
+
+.favorites-box ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; }
+.favorites-box li { border: 1px solid #2a3544; border-radius: 999px; padding: 4px 6px 4px 12px; font-weight: 600; }
+.favorites-box li button { margin-left: 6px; }

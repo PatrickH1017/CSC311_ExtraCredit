@@ -7,6 +7,7 @@ import edu.csc311.utdsports.accounts.AuthService;
 import edu.csc311.utdsports.accounts.Database;
 import edu.csc311.utdsports.accounts.FavoriteRepository;
 import edu.csc311.utdsports.accounts.FavoritesApi;
+import edu.csc311.utdsports.accounts.LoginAttemptRepository;
 import edu.csc311.utdsports.accounts.Mailer;
 import edu.csc311.utdsports.accounts.ProfileApi;
 import edu.csc311.utdsports.accounts.TokenStore;
@@ -50,7 +51,7 @@ public final class DashboardServer {
         Database accountsDb = Database.fromSettings();
         String baseUrl = "http://localhost:" + port;
         AuthService authService = new AuthService(new UserRepository(accountsDb), new TokenStore(accountsDb),
-                Mailer.console(), baseUrl, System::currentTimeMillis);
+                Mailer.console(), baseUrl, System::currentTimeMillis, new LoginAttemptRepository(accountsDb));
         seedAccount(authService);
         AuthApi authApi = new AuthApi(authService);
         ProfileApi profileApi = new ProfileApi(authApi, authService);

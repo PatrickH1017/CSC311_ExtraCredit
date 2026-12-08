@@ -34,7 +34,7 @@ class FavoritesTest {
         users = new UserRepository(db);
         favorites = new FavoriteRepository(db);
         AuthApi auth = new AuthApi(new AuthService(users, new TokenStore(db), Mailer.console(),
-                "http://localhost", System::currentTimeMillis));
+                "http://localhost", System::currentTimeMillis, new LoginAttemptRepository(db)));
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/api/auth/", auth::handle);
         server.createContext("/api/favorites", new FavoritesApi(auth, favorites)::handle);

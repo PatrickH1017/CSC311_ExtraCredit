@@ -31,7 +31,7 @@ class AccountsTest {
         Database db = TestDb.fresh();
         users = new UserRepository(db);
         auth = new AuthService(users, new TokenStore(db), (to, subject, body) -> sent.add(new Mail(to, subject, body)),
-                "http://localhost:8080", now::get);
+                "http://localhost:8080", now::get, new LoginAttemptRepository(db));
     }
 
     private void register() {

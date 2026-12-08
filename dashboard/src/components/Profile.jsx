@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { send } from '../api.js'
 
 /** Change your email or password, or delete the account. Each change asks for the password again. */
-export default function Profile({ user, onBack, onUserChange, onDeleted }) {
+export default function Profile({ user, favorites, onUnfavorite, onBack, onUserChange, onDeleted }) {
   return (
     <main className="auth profile">
       <header>
@@ -12,6 +12,22 @@ export default function Profile({ user, onBack, onUserChange, onDeleted }) {
       <p className="empty">
         {user.username} &middot; {user.email}
       </p>
+
+      <section className="favorites-box">
+        <h2>Favorite teams</h2>
+        {favorites.length === 0 ? (
+          <p className="empty">No favorites yet. Click a star on the scoreboard to follow a team.</p>
+        ) : (
+          <ul>
+            {favorites.map((team) => (
+              <li key={team}>
+                {team}
+                <button className="link" title="Remove" onClick={() => onUnfavorite(team)}>&times;</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <ProfileForm
         title="Change email"
@@ -34,6 +50,8 @@ export default function Profile({ user, onBack, onUserChange, onDeleted }) {
         action={(v) => send('POST', '/api/account/change-password', v)}
       />
 
+      <History />
+
       <ProfileForm
         title="Delete account"
         button="Delete my account"
@@ -47,6 +65,35 @@ export default function Profile({ user, onBack, onUserChange, onDeleted }) {
         onDone={onDeleted}
       />
     </main>
+  )
+}
+
+const LABELS = { SUCCESS: 'Signed in', FAILURE: 'Wrong password', RESET: 'Password reset' }
+
+/** The latest sign-in attempts on this account, so a stranger's wrong guesses are easy to spot. */
+function History() {
+  const [attempts, setAttempts] = useState(null)
+
+  useEffect(() => {
+    send('GET', '/api/account/history')
+      .then((data) => setAttempts(data.attempts))
+      .catch(() => setAttempts([]))
+  }, [])
+
+  return (
+    <section className="panel">
+      <h2>Recent sign-ins</h2>
+      {attempts === null && <p className="empty">Loading...</p>}
+      {attempts?.length === 0 && <p className="empty">Nothing yet.</p>}
+      <ul>
+        {attempts?.map((attempt, index) => (
+          <li key={index} className={attempt.outcome === 'FAILURE' ? 'failed' : ''}>
+            {LABELS[attempt.outcome] ?? attempt.outcome}
+            <small>{new Date(attempt.at).toLocaleString()}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
