@@ -20,7 +20,9 @@ import java.util.TreeMap;
  */
 final class DashboardState {
 
-    private static final int RECENT = 25;
+    private static final int RECENT_PLAYS = 25;
+    /** Enough to keep every big play of a game (39 in a demo run), so one game can be shown on its own. */
+    private static final int RECENT_ALERTS = 200;
 
     /** One scoreboard card. "stats" is null until the stats service has reported on this run. */
     record Game(String gameId, int feedSequence, JsonNode stats, Boolean verified) {
@@ -54,7 +56,7 @@ final class DashboardState {
             case KafkaSettings.TOPIC -> {
                 feeds.put(gameId, new Feed(message.path("runId").asText(), message.path("sequence").asInt()));
                 plays.addFirst(message.put("partition", partition).put("offset", offset));
-                if (plays.size() > RECENT) {
+                if (plays.size() > RECENT_PLAYS) {
                     plays.removeLast();
                 }
             }
@@ -63,7 +65,7 @@ final class DashboardState {
                 // The same play can be alerted twice after a crash; the map keeps only one.
                 String id = message.path("runId").asText() + "|" + gameId + "|" + message.path("sequence");
                 alerts.putIfAbsent(id, message.put("id", id));
-                if (alerts.size() > RECENT) {
+                if (alerts.size() > RECENT_ALERTS) {
                     alerts.remove(alerts.keySet().iterator().next());
                 }
             }
