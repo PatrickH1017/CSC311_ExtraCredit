@@ -1,36 +1,16 @@
-import { useLiveData } from './useLiveData.js'
-import Scoreboard from './components/Scoreboard.jsx'
-import { Alerts, Plays } from './components/Feeds.jsx'
-import { Groups, Partitions } from './components/Cluster.jsx'
+import Dashboard from './Dashboard.jsx'
+import AuthPages from './components/AuthPages.jsx'
+import { useAuth } from './useAuth.js'
 
+/** Shows the live dashboard to a logged-in person, and the login pages to everyone else. */
 export default function App() {
-  const { feed, cluster, connected } = useLiveData()
-  const healthy = connected && cluster.reachable
+  const { user, login, register, logout } = useAuth()
 
-  return (
-    <main>
-      <header>
-        <h1>
-          UTDSports <span className="tagline">Up To Date Sports</span>
-        </h1>
-        <span className={healthy ? 'badge good' : 'badge bad'}>
-          {!connected && 'Dashboard server offline'}
-          {connected && !cluster.reachable && 'Kafka not answering'}
-          {healthy && `Live · ${cluster.brokers} broker${cluster.brokers === 1 ? '' : 's'}`}
-        </span>
-      </header>
-
-      <Scoreboard games={feed.games} />
-
-      <div className="columns">
-        <Alerts alerts={feed.alerts} />
-        <Plays plays={feed.plays} />
-      </div>
-
-      <div className="columns">
-        <Groups groups={cluster.groups} />
-        <Partitions partitions={cluster.partitions} />
-      </div>
-    </main>
-  )
+  if (user === undefined) {
+    return <main />
+  }
+  if (user === null) {
+    return <AuthPages login={login} register={register} />
+  }
+  return <Dashboard user={user} onLogout={logout} />
 }

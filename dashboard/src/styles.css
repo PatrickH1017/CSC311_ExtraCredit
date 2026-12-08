@@ -56,3 +56,16 @@ th { color: var(--muted); font-weight: 500; }
 .group-title { display: flex; justify-content: space-between; align-items: center; }
 .member { color: var(--muted); font-size: 14px; }
 .empty { color: var(--muted); }
+
+.account { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+button.link { background: none; border: 0; padding: 0; color: var(--good); font: inherit; cursor: pointer; text-decoration: underline; }
+
+.auth { max-width: 380px; margin: 8vh auto 0; }
+.auth form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.auth label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.auth input { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+.auth button.primary { padding: 9px; border: 0; border-radius: 6px; background: var(--good); color: #06130c; font: inherit; font-weight: 600; cursor: pointer; }
+.auth button.primary:disabled { opacity: .6; cursor: wait; }
+.auth .links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
+.auth .error { color: var(--bad); margin: 0; }
+.auth .notice { color: var(--good); margin: 0; }
