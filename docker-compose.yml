@@ -28,3 +28,26 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       # Our code creates the topic, so Kafka never invents one with the wrong partition count.
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+  # The accounts database for the dashboard's login. The data lives in a named volume that both compose
+  # files share, so accounts survive "down". "down -v" deletes it. Reachable from this computer only.
+  accounts-db:
+    image: postgres:17
+    container_name: accounts-db
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: utdsports
+      POSTGRES_USER: utdsports
+      POSTGRES_PASSWORD: utdsports
+    volumes:
+      - accounts-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U utdsports -d utdsports"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  accounts-data:
+    name: utdsports-accounts-data
