@@ -30,6 +30,15 @@ From this folder, build once:
 .\build.cmd
 ```
 
+### One-click demo (Windows)
+
+With Docker Desktop running, double-click `demo.cmd`. It starts three brokers and the programs in one Windows
+Terminal window and opens the dashboard. Keys in the top pane start the game, crash and restart the stats
+program, stop and start a broker, add a second stats program, and shut everything down. Each key shows the
+command it runs.
+
+### By hand
+
 Start Kafka with three brokers, then wait about 20 seconds:
 
 ```powershell
