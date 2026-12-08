@@ -1,0 +1,7 @@
+target/
+dashboard/node_modules/
+dashboard/dist/
+.idea/
+*.iml
+out/
+*.log
