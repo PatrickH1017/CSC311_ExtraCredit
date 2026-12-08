@@ -2,6 +2,12 @@ package edu.csc311.utdsports.dashboard;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import edu.csc311.utdsports.accounts.AuthApi;
+import edu.csc311.utdsports.accounts.AuthService;
+import edu.csc311.utdsports.accounts.Database;
+import edu.csc311.utdsports.accounts.Mailer;
+import edu.csc311.utdsports.accounts.TokenStore;
+import edu.csc311.utdsports.accounts.UserRepository;
 import edu.csc311.utdsports.common.Topics;
 import org.apache.kafka.clients.admin.Admin;
 
@@ -39,11 +45,28 @@ public final class DashboardServer {
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         scheduler.scheduleWithFixedDelay(cluster, 0, 1, TimeUnit.SECONDS);
 
+        // Accounts: PostgreSQL, started by docker compose.
+        Database accountsDb = Database.fromSettings();
+        String baseUrl = "http://localhost:" + port;
+        AuthService authService = new AuthService(new UserRepository(accountsDb), new TokenStore(accountsDb),
+                Mailer.console(), baseUrl, System::currentTimeMillis);
+        seedAccount(authService);
+        AuthApi authApi = new AuthApi(authService);
+
         // Listens on this computer only.
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", port), 0);
         // One virtual thread per request: each open browser tab can simply block in its own loop.
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        server.createContext("/events", exchange -> stream(exchange, feed, cluster));
+        server.createContext("/api/auth/", authApi::handle);
+        server.createContext("/events", exchange -> {
+            // The live feed is for logged-in people only.
+            if (authApi.currentUser(exchange).isEmpty()) {
+                exchange.sendResponseHeaders(401, -1);
+                exchange.close();
+                return;
+            }
+            stream(exchange, feed, cluster);
+        });
         server.createContext("/", exchange -> serveFile(exchange, webRoot));
         server.start();
 
@@ -51,6 +74,25 @@ public final class DashboardServer {
         if (!Files.exists(webRoot.resolve("index.html"))) {
             System.out.println("The React app is not built yet. Run: npm install, then npm run build, "
                     + "inside the dashboard folder.");
+        }
+    }
+
+    /**
+     * For demos: if accounts.seed.username, .email and .password are all given, makes sure that account
+     * exists, so nobody has to sign up in front of the class. Nothing happens when they are not given.
+     */
+    private static void seedAccount(AuthService auth) {
+        String username = System.getProperty("accounts.seed.username");
+        String email = System.getProperty("accounts.seed.email");
+        String password = System.getProperty("accounts.seed.password");
+        if (username == null || email == null || password == null) {
+            return;
+        }
+        try {
+            auth.register(username, email, password);
+            System.out.println("Created the demo account '" + username + "'.");
+        } catch (AuthService.AuthException alreadyThereOrInvalid) {
+            System.out.println("Demo account '" + username + "': " + alreadyThereOrInvalid.getMessage());
         }
     }
 
