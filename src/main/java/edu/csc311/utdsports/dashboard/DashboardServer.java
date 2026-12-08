@@ -5,6 +5,8 @@ import com.sun.net.httpserver.HttpServer;
 import edu.csc311.utdsports.accounts.AuthApi;
 import edu.csc311.utdsports.accounts.AuthService;
 import edu.csc311.utdsports.accounts.Database;
+import edu.csc311.utdsports.accounts.FavoriteRepository;
+import edu.csc311.utdsports.accounts.FavoritesApi;
 import edu.csc311.utdsports.accounts.Mailer;
 import edu.csc311.utdsports.accounts.TokenStore;
 import edu.csc311.utdsports.accounts.UserRepository;
@@ -50,6 +52,7 @@ public final class DashboardServer {
                 Mailer.console(), baseUrl, System::currentTimeMillis);
         seedAccount(authService);
         AuthApi authApi = new AuthApi(authService);
+        FavoritesApi favoritesApi = new FavoritesApi(authApi, new FavoriteRepository(accountsDb));
 
         // Listens on this computer only. Creating the server takes the port, so a clash fails right here.
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", port), 0);
@@ -65,6 +68,7 @@ public final class DashboardServer {
         scheduler.scheduleWithFixedDelay(cluster, 0, 1, TimeUnit.SECONDS);
 
         server.createContext("/api/auth/", authApi::handle);
+        server.createContext("/api/favorites", favoritesApi::handle);
         server.createContext("/events", exchange -> {
             // The live feed is for logged-in people only.
             if (authApi.currentUser(exchange).isEmpty()) {

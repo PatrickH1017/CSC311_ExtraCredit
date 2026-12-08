@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 public final class Validators {
 
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9_]{3,30}");
+    private static final Pattern TEAM = Pattern.compile("[A-Z]{2,20}");
     // Deliberately simple: one "@", something on both sides, a dot in the domain, no spaces.
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
@@ -34,6 +35,14 @@ public final class Validators {
         boolean digit = value.chars().anyMatch(Character::isDigit);
         if (!letter || !digit) {
             return "Password needs at least one letter and one number.";
+        }
+        return null;
+    }
+
+    /** A team name as the producer writes it: capital letters only, for example HAWKS. */
+    public static String team(String value) {
+        if (value == null || !TEAM.matcher(value).matches()) {
+            return "A team name is 2 to 20 capital letters.";
         }
         return null;
     }

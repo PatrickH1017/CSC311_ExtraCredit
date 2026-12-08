@@ -69,3 +69,8 @@ button.link { background: none; border: 0; padding: 0; color: var(--good); font:
 .auth .links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
 .auth .error { color: var(--bad); margin: 0; }
 .auth .notice { color: var(--good); margin: 0; }
+
+.card.favorite { border-color: var(--warn); }
+button.star { background: none; border: 0; padding: 0 6px 0 0; margin: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+button.star.on { color: var(--warn); }
+button.star:hover { color: var(--warn); }

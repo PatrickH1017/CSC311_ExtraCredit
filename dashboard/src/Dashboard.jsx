@@ -1,10 +1,12 @@
 import { useLiveData } from './useLiveData.js'
+import { useFavorites } from './useFavorites.js'
 import Scoreboard from './components/Scoreboard.jsx'
 import { Alerts, Plays } from './components/Feeds.jsx'
 import { Groups, Partitions } from './components/Cluster.jsx'
 
 export default function Dashboard({ user, onLogout }) {
   const { feed, cluster, connected } = useLiveData()
+  const { favorites, toggle } = useFavorites()
   const healthy = connected && cluster.reachable
 
   return (
@@ -24,7 +26,7 @@ export default function Dashboard({ user, onLogout }) {
         </span>
       </header>
 
-      <Scoreboard games={feed.games} />
+      <Scoreboard games={feed.games} favorites={favorites} onToggle={toggle} />
 
       <div className="columns">
         <Alerts alerts={feed.alerts} />

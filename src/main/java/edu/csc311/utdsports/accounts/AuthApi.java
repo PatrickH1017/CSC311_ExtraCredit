@@ -164,7 +164,8 @@ public final class AuthApi {
         action.run();
     }
 
-    private static void send(HttpExchange exchange, int status, Object payload) throws IOException {
+    /** Writes a JSON answer. Shared with the other account routes in this package. */
+    static void send(HttpExchange exchange, int status, Object payload) throws IOException {
         byte[] bytes = Json.write(payload).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         exchange.getResponseHeaders().set("Cache-Control", "no-store");
