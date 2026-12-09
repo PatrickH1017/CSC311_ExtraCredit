@@ -20,7 +20,8 @@ import java.util.TreeMap;
  */
 final class DashboardState {
 
-    private static final int RECENT_PLAYS = 25;
+    /** Enough to keep every event of a demo run (3 games of 60 plays plus their endings is 183). */
+    private static final int RECENT_PLAYS = 200;
     /** Enough to keep every big play of a game (39 in a demo run), so one game can be shown on its own. */
     private static final int RECENT_ALERTS = 200;
 
@@ -74,9 +75,10 @@ final class DashboardState {
         }
     }
 
-    private boolean fromCurrentRun(JsonNode alert) {
-        Feed feed = feeds.get(alert.path("gameId").asText());
-        return feed != null && feed.runId().equals(alert.path("runId").asText());
+    /** Plays and alerts left over from an earlier producer run are not shown for the new game. */
+    private boolean fromCurrentRun(JsonNode message) {
+        Feed feed = feeds.get(message.path("gameId").asText());
+        return feed != null && feed.runId().equals(message.path("runId").asText());
     }
 
     View view() {
@@ -95,6 +97,6 @@ final class DashboardState {
                 .filter(this::fromCurrentRun)
                 .toList()
                 .reversed();
-        return new View(games, new ArrayList<>(plays), newestAlertsFirst);
+        return new View(games, plays.stream().filter(this::fromCurrentRun).toList(), newestAlertsFirst);
     }
 }

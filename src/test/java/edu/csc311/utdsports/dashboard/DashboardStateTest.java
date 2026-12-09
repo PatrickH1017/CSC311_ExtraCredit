@@ -44,7 +44,7 @@ class DashboardStateTest {
     }
 
     @Test
-    void alertsFromAnEarlierRunAreHidden() {
+    void playsAndAlertsFromAnEarlierRunAreHidden() {
         play("old", 4);
         state.accept(KafkaSettings.ALERT_TOPIC, 0, 0, """
                 {"runId":"old","gameId":"A-B","sequence":4,"text":"TOUCHDOWN A","recovered":false}""");
@@ -52,6 +52,8 @@ class DashboardStateTest {
         play("new", 1);
 
         assertEquals(0, state.view().alerts().size());
+        assertEquals(1, state.view().plays().size());
+        assertEquals("new", state.view().plays().get(0).path("runId").asText());
     }
 
     @Test
