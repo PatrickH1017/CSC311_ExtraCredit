@@ -4,9 +4,22 @@ Real-Time Event Streaming with Java and Apache Kafka, for CSC311 Advanced Progra
 telemetry feed: one Java producer, two independent Java consumers (live stats and big-play alerts), and a
 React dashboard served by Java.
 
+There are two ways to start it:
+
+- **[Download and run](#download-and-run):** a ready-made zip, nothing to build.
+- **[Build it yourself](#build-it-yourself):** from this source code.
+
+Both need **Docker Desktop** and **Java 21 or newer**, and internet access the first time.
+
 ## Setup (once per computer)
 
-You need Java 21 or newer, Node.js (to build the dashboard), IntelliJ IDEA or Maven, and Docker Desktop.
+Install Java 21 or newer. This command shows the version you have:
+
+```
+java -version
+```
+
+Then install Docker Desktop. On a Mac, use the Docker Desktop installer from docker.com.
 
 On Windows, Docker needs WSL first. In PowerShell opened **as Administrator**:
 
@@ -22,26 +35,79 @@ winget install -e --id Docker.DockerDesktop
 
 Open Docker Desktop once and wait until it says it is running.
 
-## Run
+## Download and run
 
-From this folder, build once:
+1. From [Releases](https://github.com/PatrickH1017/CSC311_ExtraCredit/releases), download
+   `UTDSports-ready-to-run.zip`. Do not pick "Source code", which has no built program in it.
+2. Extract the whole zip (on Windows: right-click it, then **Extract All**). It does not run from inside the zip.
+3. Start Docker Desktop and wait until it says it is running.
+4. Start the demo, as below for your computer.
+
+### Windows
+
+Double-click `demo.cmd` in the extracted folder. If Windows warns that the file came from the internet, choose
+to run it anyway (**More info**, then **Run anyway**). It needs Windows Terminal, which Windows 11 includes.
+
+It starts three brokers and the programs in one Windows Terminal window and opens the dashboard. Keys in the top
+pane start the game, crash and restart the stats program, stop and start a broker, add a second stats program,
+and shut everything down (press 0 twice). Each key shows the command it runs.
+
+### Mac
+
+Open Terminal, go to the extracted folder (type `cd `, drag the folder onto the window, press Enter), then run:
+
+```bash
+bash demo.sh
+```
+
+It opens the dashboard and a Terminal window for each program. Go back to the window where you typed the
+command and press 1 to start the game, 2 and 3 to stop and restart the stats program, 4 and 5 to stop and start
+a broker, 6 to add a second stats program, and 0 to shut down. After 0, close the other Terminal windows.
+
+### Logging in
+
+Choose **Create an account** on the login page. The demo scripts also create a demo account; its name and
+password are set near the top of `demo.ps1` and `demo.sh`.
+
+### If it does not start
+
+- **The first start is slow.** Kafka and PostgreSQL are downloaded once. This can take several minutes, and the
+  window may look stuck while it does.
+- **"Not built" message.** You probably downloaded "Source code". Get `UTDSports-ready-to-run.zip`, or build it
+  yourself.
+- **Port already in use.** Ports 5432, 8080, 9092, 9094 and 9096 must be free. A PostgreSQL already installed on
+  the computer uses 5432, so stop it first.
+
+## Build it yourself
+
+Besides Docker Desktop and Java, you need Node.js (to build the dashboard) and Maven or IntelliJ IDEA.
+
+On Windows, from the project folder:
 
 ```powershell
 .\build.cmd
 ```
 
-### One-click demo (Windows)
+On a Mac, from the project folder:
 
-With Docker Desktop running, double-click `demo.cmd`. It starts three brokers and the programs in one Windows
-Terminal window and opens the dashboard. Keys in the top pane start the game, crash and restart the stats
-program, stop and start a broker, add a second stats program, and shut everything down. Each key shows the
-command it runs.
+```bash
+cd dashboard
+npm install
+npm run build
+cd ..
+mvn clean package
+```
+
+Without Maven installed, open the project in IntelliJ IDEA and run the Maven **package** goal in place of the
+last line.
+
+Then start the demo the same way as above: `demo.cmd` on Windows, `bash demo.sh` on a Mac.
 
 ### By hand
 
 Start Kafka with three brokers, then wait about 20 seconds:
 
-```powershell
+```
 docker compose -f docker-compose.cluster.yml up -d
 ```
 
@@ -62,6 +128,8 @@ Open a separate terminal for each of these:
 ```powershell
 .\run.cmd producer --delay-ms 700
 ```
+
+On a Mac, use `sh run.sh` in place of `.\run.cmd`, for example `sh run.sh dashboard`.
 
 Then open http://localhost:8080.
 
