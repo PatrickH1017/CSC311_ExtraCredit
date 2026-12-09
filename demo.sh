@@ -101,7 +101,7 @@ start_program() {
 
 # Find a running demo Java process.
 find_process() {
-    pgrep -f "utdsports.demo=$1" | grep -m 1
+    pgrep -f "utdsports.demo=$1" | grep -m 1 .
 }
 
 # Start the complete environment.
