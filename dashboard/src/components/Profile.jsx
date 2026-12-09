@@ -1,70 +1,119 @@
 import { useEffect, useState } from 'react'
 import { send } from '../api.js'
+import { GameStatus, TeamBadge, teamsOf, totals } from './GameParts.jsx'
 
-/** Change your email or password, or delete the account. Each change asks for the password again. */
-export default function Profile({ user, favorites, onUnfavorite, onBack, onUserChange, onDeleted }) {
+/** Your teams and how they are doing, then the account. Each account change asks for the password again. */
+export default function Profile({ user, favorites, games, onUnfavorite, onWatch, onUserChange, onDeleted }) {
   return (
-    <main className="auth profile">
-      <header>
-        <h1>Your profile</h1>
-        <button className="link" onClick={onBack}>Back to the dashboard</button>
-      </header>
-      <p className="empty">
-        {user.username} &middot; {user.email}
-      </p>
+    <div className="profile">
+      <div className="who">
+        <span className="avatar large" aria-hidden="true">
+          {user.username[0].toUpperCase()}
+        </span>
+        <div>
+          <h1>{user.username}</h1>
+          <span className="muted">{user.email}</span>
+        </div>
+      </div>
 
-      <section className="favorites-box">
-        <h2>Favorite teams</h2>
-        {favorites.length === 0 ? (
-          <p className="empty">No favorites yet. Click a star on the scoreboard to follow a team.</p>
-        ) : (
-          <ul>
-            {favorites.map((team) => (
-              <li key={team}>
-                {team}
-                <button className="link" title="Remove" onClick={() => onUnfavorite(team)}>&times;</button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <h2>My teams</h2>
+      {favorites.length === 0 ? (
+        <p className="empty">No favorites yet. Click a star on the scoreboard to follow a team.</p>
+      ) : (
+        <div className="team-cards">
+          {favorites.map((team) => (
+            <FavoriteTeam
+              key={team}
+              team={team}
+              game={games.find((game) => teamsOf(game).includes(team))}
+              onWatch={onWatch}
+              onUnfavorite={onUnfavorite}
+            />
+          ))}
+        </div>
+      )}
 
-      <ProfileForm
-        title="Change email"
-        button="Change email"
-        fields={[
-          { name: 'email', label: 'New email', type: 'email', auto: 'email' },
-          { name: 'password', label: 'Your password', type: 'password', auto: 'current-password' },
-        ]}
-        action={(v) => send('POST', '/api/account/change-email', v)}
-        onDone={(result) => onUserChange({ username: result.username, email: result.email })}
-      />
+      <h2>Account</h2>
+      <div className="forms">
+        <ProfileForm
+          title="Change email"
+          button="Change email"
+          fields={[
+            { name: 'email', label: 'New email', type: 'email', auto: 'email' },
+            { name: 'password', label: 'Your password', type: 'password', auto: 'current-password' },
+          ]}
+          action={(v) => send('POST', '/api/account/change-email', v)}
+          onDone={(result) => onUserChange({ username: result.username, email: result.email })}
+        />
 
-      <ProfileForm
-        title="Change password"
-        button="Change password"
-        fields={[
-          { name: 'current', label: 'Current password', type: 'password', auto: 'current-password' },
-          { name: 'password', label: 'New password', type: 'password', auto: 'new-password' },
-        ]}
-        action={(v) => send('POST', '/api/account/change-password', v)}
-      />
+        <ProfileForm
+          title="Change password"
+          button="Change password"
+          fields={[
+            { name: 'current', label: 'Current password', type: 'password', auto: 'current-password' },
+            { name: 'password', label: 'New password', type: 'password', auto: 'new-password' },
+          ]}
+          action={(v) => send('POST', '/api/account/change-password', v)}
+        />
+
+        <ProfileForm
+          title="Delete account"
+          button="Delete my account"
+          danger
+          fields={[{ name: 'password', label: 'Your password', type: 'password', auto: 'current-password' }]}
+          action={async (v) => {
+            if (!window.confirm('Delete your account for good? This cannot be undone.')) {
+              throw new Error('Not deleted.')
+            }
+            return send('POST', '/api/account/delete', v)
+          }}
+          onDone={onDeleted}
+        />
+      </div>
 
       <History />
+    </div>
+  )
+}
 
-      <ProfileForm
-        title="Delete account"
-        button="Delete my account"
-        fields={[{ name: 'password', label: 'Your password', type: 'password', auto: 'current-password' }]}
-        action={async (v) => {
-          if (!window.confirm('Delete your account for good? This cannot be undone.')) {
-            throw new Error('Not deleted.')
-          }
-          return send('POST', '/api/account/delete', v)
-        }}
-        onDone={onDeleted}
-      />
-    </main>
+/** One team you follow, with its game if it is in one. */
+function FavoriteTeam({ team, game, onWatch, onUnfavorite }) {
+  return (
+    <article className="panel favorite-team">
+      <div className="favorite-title">
+        <TeamBadge team={team} />
+        <h2>{team}</h2>
+        <span className="star on" aria-hidden="true">
+          ★
+        </span>
+      </div>
+
+      {game ? (
+        <div className="matchup">
+          <strong>
+            {teamsOf(game)
+              .map((side, index) =>
+                index === 0 ? `${side} ${totals(game, side).points}` : `${totals(game, side).points} ${side}`,
+              )
+              .join(' – ')}
+          </strong>
+          <GameStatus game={game} />
+        </div>
+      ) : (
+        <p className="muted matchup">No game right now.</p>
+      )}
+
+      <div className="actions">
+        {game && (
+          <button className="btn small primary" onClick={() => onWatch(game.gameId)}>
+            Watch game ›
+          </button>
+        )}
+        <button className="btn small" onClick={() => onUnfavorite(team)}>
+          Unfollow
+        </button>
+      </div>
+    </article>
   )
 }
 
@@ -81,7 +130,7 @@ function History() {
   }, [])
 
   return (
-    <section className="panel">
+    <section className="panel history">
       <h2>Recent sign-ins</h2>
       {attempts === null && <p className="empty">Loading...</p>}
       {attempts?.length === 0 && <p className="empty">Nothing yet.</p>}
@@ -98,7 +147,7 @@ function History() {
 }
 
 /** One small form: its fields, one button, and the server's answer or error under it. */
-function ProfileForm({ title, fields, button, action, onDone }) {
+function ProfileForm({ title, fields, button, danger, action, onDone }) {
   const [values, setValues] = useState({})
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -138,7 +187,7 @@ function ProfileForm({ title, fields, button, action, onDone }) {
       ))}
       {error && <p className="error">{error}</p>}
       {notice && <p className="notice">{notice}</p>}
-      <button className="primary" disabled={busy}>
+      <button className={danger ? 'btn danger' : 'btn primary'} disabled={busy}>
         {button}
       </button>
     </form>

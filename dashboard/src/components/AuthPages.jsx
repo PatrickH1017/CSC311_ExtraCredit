@@ -81,7 +81,7 @@ export default function AuthPages({ login, register }) {
   return (
     <main className="auth">
       <h1>
-        UTDSports <span className="tagline">Up To Date Sports</span>
+        <b>UTD</b>Sports <span className="tagline">Up To Date Sports</span>
       </h1>
       <div className="panel">
         <h2>{TITLES[page]}</h2>
